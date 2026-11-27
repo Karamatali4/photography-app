@@ -1,0 +1,50 @@
+ADMIN PANEL SETUP (aik dafa karna hai)
+
+1. https://console.firebase.google.com par "Create project".
+2. Project settings > Your apps > Web (</>) > app register karein.
+   apiKey, authDomain, projectId, appId ko firebase-config.js mein likhein.
+3. Build > Authentication > Get started > Sign-in method:
+   - Email/Password: ON
+   - Phone: ON   (phone recovery ke liye)
+4. Authentication > Users > Add user: admin ki email aur mazboot password.
+   Us user ka "User UID" copy karein aur DO jagah likhein:
+   - firebase-config.js  (ADMIN_UID)
+   - firestore.rules     (PASTE_ADMIN_UID)
+5. Authentication > Settings:
+   - Authorized domains: laraib-khan.vercel.app add karein
+   - User actions: "Enable create (sign-up)" band karein
+6. Build > Firestore Database > Create database (Production mode).
+   "Rules" tab mein firestore.rules ka poora text paste kar ke Publish karein.
+7. Sirf SMS recovery ke liye:
+   - Project ko Blaze (pay as you go) plan par karein. Billing card lagta hai, SMS par charges hote hain.
+     Google Cloud Billing mein budget alert laga lein.
+   - Authentication > Settings > SMS region policy: sirf Pakistan allow karein.
+8. Is folder ki tamam files apni Vercel project mein upload / redeploy karein:
+   index.html, admin.html, content.js, firebase-config.js
+   (firestore.rules aur SETUP-GUIDE.txt upload karna zaroori nahi)
+9. https://laraib-khan.vercel.app/admin.html kholein, login karein.
+10. "Password & Recovery" tab mein +923125666964 jodein (SMS code se).
+    YE QADAM NA BHOOLEIN, warna phone se recovery nahi hogi.
+11. "Settings" tab mein request wali email likhein aur Save karein.
+    Pehli request par FormSubmit ki activation email ka link click karein.
+
+
+
+
+
+
+
+
+
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyC4DodEefd_30UG6akizx_AZ3YIauFkZ3g",
+  authDomain: "photography-e3367.firebaseapp.com",
+  projectId: "photography-e3367",
+  storageBucket: "photography-e3367.firebasestorage.app",
+  messagingSenderId: "304837291808",
+  appId: "1:304837291808:web:e9d41504039a3f65077145",
+  measurementId: "G-X823QPYHSF"
+};
+
+

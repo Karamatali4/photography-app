@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin | Laraib Khan Photography</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#FBF4EA;color:#35361F;font:15px/1.5 Inter,sans-serif;padding-bottom:90px}
+h1,h2,h3{font-family:'Playfair Display',serif;color:#6B6D43}
+header{background:#6B6D43;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{color:#fff;font-size:1.2rem}
+header a{color:#F2DEC7}
+main{width:min(860px,100% - 32px);margin:20px auto}
+.box{background:#FFFBF5;border:1px solid #E1B8A2;border-radius:14px;padding:18px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
+.auth{max-width:420px;margin-inline:auto}
+label{display:flex;flex-direction:column;gap:4px;color:#5C5E39;font-size:.85rem}
+input,textarea,select{width:100%;min-width:0;padding:10px;border:1px solid #ABA66F;border-radius:8px;background:#fff;color:#35361F;font:16px Inter,sans-serif}
+input[type=checkbox]{width:20px;height:20px}
+textarea[dir=rtl],input[dir=rtl]{line-height:2}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{border:1px solid #6B6D43;background:transparent;color:#35361F;border-radius:999px;padding:9px 18px;font:600 .9rem Inter,sans-serif;cursor:pointer}
+button.main{background:#CF7D65;border-color:#CF7D65;color:#24150f}
+button.del{border-color:#a3422c;color:#a3422c}
+button.link{border:0;text-decoration:underline;padding:4px}
+button:disabled{opacity:.5;cursor:wait}
+header button{color:#fff;border-color:#F2DEC7}
+nav{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px;padding-bottom:4px}
+nav button{white-space:nowrap}
+nav button[aria-pressed=true]{background:#6B6D43;color:#fff}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap}
+.thumb{display:flex;flex-direction:column;gap:6px;align-items:center}
+.thumb img{width:100px;height:100px;object-fit:cover;border-radius:8px}
+#bar{position:fixed;inset:auto 0 0;background:#FFFBF5;border-top:1px solid #E1B8A2;padding:12px 16px;display:flex;justify-content:center;gap:14px;align-items:center}
+#msg{position:fixed;left:16px;right:16px;bottom:80px;margin:auto;max-width:520px;background:#35361F;color:#fff;border-radius:10px;padding:12px 16px;z-index:9}
+[hidden]{display:none!important}
+@media(max-width:600px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>Laraib Khan · Admin</h1><div class="row"><a href="index.html" target="_blank">Website dekhein</a><button id="logout" hidden>Logout</button></div></header>
+<main>
+  <p id="loading">Load ho raha hai...</p>
+
+  <form class="box auth" id="login" hidden>
+    <h2>Admin Login</h2>
+    <label>Email<input name="email" type="email" required autocomplete="username"></label>
+    <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="main">Login</button>
+    <button type="button" class="link" id="forgot">Password bhool gaye?</button>
+  </form>
+
+  <div class="auth" id="recover" hidden>
+    <form class="box" id="sendCode">
+      <h2>Phone se recovery</h2>
+      <label>Admin ka phone number<input name="phone" type="tel" required value="+92" dir="ltr"></label>
+      <button class="main">SMS code bhejein</button>
+    </form>
+    <form class="box" id="verifyCode" hidden>
+      <label>SMS code<input name="code" inputmode="numeric" required autocomplete="one-time-code"></label>
+      <label>Naya password (kam az kam 8 huroof)<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+      <button class="main">Password badlein</button>
+    </form>
+    <form class="box" id="mailReset">
+      <h3>Ya email se</h3>
+      <label>Admin email<input name="email" type="email" required></label>
+      <button>Reset link bhejein</button>
+    </form>
+    <button type="button" class="link" id="back">← Login par wapas</button>
+  </div>
+
+  <div id="panel" hidden>
+    <nav id="tabs"></nav>
+    <div id="editor"></div>
+  </div>
+  <div id="captcha"></div>
+</main>
+<div id="bar" hidden><span id="state"></span><button class="main" id="save">Save karein</button></div>
+<div id="msg" role="status" hidden></div>
+
+<script src="content.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let timer;
+function say(text){ $("msg").textContent = text; $("msg").hidden = false; clearTimeout(timer); timer = setTimeout(() => $("msg").hidden = true, 7000); }
+
+const ERRORS = {
+  "auth/invalid-credential":"Email ya password ghalat hai.",
+  "auth/too-many-requests":"Bohat zyada koshishein. Thori der baad try karein.",
+  "auth/invalid-verification-code":"SMS code ghalat hai.",
+  "auth/invalid-phone-number":"Phone number ghalat hai. Misaal: +923001234567",
+  "auth/billing-not-enabled":"SMS ke liye Firebase ka Blaze plan chahiye. Email se reset karein.",
+  "auth/operation-not-allowed":"Firebase mein ye login method ya SMS region on nahi hai.",
+  "auth/requires-recent-login":"Logout kar ke dobara login karein, phir password badlein.",
+  "auth/provider-already-linked":"Recovery phone pehle se juda hua hai.",
+  "auth/admin-restricted-operation":"Ye number admin account se juda hua nahi hai.",
+  "auth/credential-already-in-use":"Ye number kisi aur account se juda hai. Firebase Users mein wo account delete karein.",
+  "permission-denied":"Ijazat nahi. firestore.rules aur ADMIN_UID check karein."
+};
+const fail = e => { console.error(e); say(ERRORS[e.code] || "Masla aaya: " + (e.code || e.message)); };
+
+// button band rakhta hai jab tak kaam chal raha ho
+function onSubmit(id, fn){
+  $(id).addEventListener("submit", async e => {
+    e.preventDefault();
+    const b = e.target.querySelector("button");
+    b.disabled = true;
+    try { await fn(Object.fromEntries(new FormData(e.target)), e.target); } catch (err) { fail(err); }
+    b.disabled = false;
+  });
+}
+
+const cfg = window.FIREBASE_CONFIG;
+if (cfg.apiKey.startsWith("PASTE")) {
+  $("loading").textContent = "Admin panel abhi set up nahi hua. firebase-config.js mein Firebase ki values likhein (SETUP-GUIDE.txt dekhein).";
+  throw new Error("no config");
+}
+const base = "https://www.gstatic.com/firebasejs/" + window.FIREBASE_VERSION;
+const [{initializeApp}, A, F] = await Promise.all(["app","auth","firestore"].map(n => import(`${base}/firebase-${n}.js`)))
+  .catch(e => { $("loading").textContent = "Firebase load nahi hua. Internet check kar ke page refresh karein."; throw e; });
+const app = initializeApp(cfg), auth = A.getAuth(app), db = F.getFirestore(app);
+await A.setPersistence(auth, A.browserSessionPersistence);
+
+/* ---------- login aur recovery ---------- */
+let recovering = false, confirmation, captcha;
+function show(view){
+  $("loading").hidden = true;
+  for (const v of ["login","recover","panel"]) $(v).hidden = v !== view;
+  $("logout").hidden = $("bar").hidden = view !== "panel";
+}
+function verifier(){
+  captcha?.clear();
+  $("captcha").innerHTML = "<div></div>";
+  return captcha = new A.RecaptchaVerifier(auth, $("captcha").firstChild, {size:"invisible"});
+}
+
+A.onAuthStateChanged(auth, async user => {
+  if (recovering) return;
+  if (!user) return show("login");
+  if (user.uid !== window.ADMIN_UID) { say("Ye account admin nahi hai."); return A.signOut(auth); }
+  try { await openPanel(); } catch (e) { fail(e); $("loading").textContent = "Content load nahi hua. Page refresh karein."; }
+});
+
+onSubmit("login", f => A.signInWithEmailAndPassword(auth, f.email, f.password));
+$("forgot").onclick = () => show("recover");
+$("back").onclick = () => location.reload();
+$("logout").onclick = () => { if (!dirty || confirm("Save nahi hua. Phir bhi logout karein?")) { dirty = false; A.signOut(auth).then(() => location.reload()); } };
+
+onSubmit("sendCode", async f => {
+  recovering = true;
+  confirmation = await A.signInWithPhoneNumber(auth, f.phone.replace(/[\s-]/g, ""), verifier());
+  $("verifyCode").hidden = false;
+  say("SMS code bhej diya gaya.");
+});
+onSubmit("verifyCode", async f => {
+  const result = auth.currentUser?.uid === window.ADMIN_UID ? {user:auth.currentUser} : await confirmation.confirm(f.code);
+  if (result.user.uid !== window.ADMIN_UID) {
+    // ye number admin se juda nahi; jo naya khaali account bana usay hata dein
+    if (A.getAdditionalUserInfo(result)?.isNewUser) await A.deleteUser(result.user).catch(() => {});
+    await A.signOut(auth);
+    return say("Ye number admin account se juda hua nahi hai.");
+  }
+  await A.updatePassword(result.user, f.password);
+  const email = result.user.email;
+  await A.signOut(auth);
+  recovering = false;
+  show("login");
+  $("login").email.value = email;
+  say("Password badal gaya. Naye password se login karein.");
+});
+onSubmit("mailReset", async f => {
+  await A.sendPasswordResetEmail(auth, f.email);
+  say("Agar ye admin email hai to reset link bhej diya gaya. Spam bhi check karein.");
+});
+
+/* ---------- content ---------- */
+let C, dirty = false, tab = "designs", savedIds = new Set();
+const IMG = {};
+const TABS = {designs:"Designs", projects:"Projects", packages:"Packages", terms:"Terms & Conditions", settings:"Settings", security:"Password & Recovery"};
+
+const imageList = c => [c.settings.heroImage, ...c.designs.map(d => d.image), ...c.projects.flatMap(p => p.images)];
+const idsOf = c => new Set(imageList(c).filter(v => v?.startsWith("img:")).map(v => v.slice(4)));
+
+async function openPanel(){
+  const snap = await F.getDoc(F.doc(db, "site", "content"));
+  C = snap.exists() ? JSON.parse(snap.data().json) : structuredClone(window.DEFAULTS);
+  savedIds = idsOf(C);
+  await Promise.all([...savedIds].map(async id => {
+    const d = await F.getDoc(F.doc(db, "images", id));
+    if (d.exists()) IMG[id] = d.data().data;
+  }));
+  show("panel");
+  setDirty(false);
+  draw();
+}
+function setDirty(v){ dirty = v; $("state").textContent = v ? "Tabdeeliyan save nahi hui" : "Sab save hai"; $("save").disabled = !v; }
+addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+
+// "designs.0.title" jaisa raasta
+const get = path => path.split(".").reduce((o,k) => o[k], C);
+function set(path, value){ const keys = path.split("."), last = keys.pop(); keys.reduce((o,k) => o[k], C)[last] = value; setDirty(true); }
+
+const input = (path, label, attrs = "") => `<label>${label}<input data-path="${path}" value="${esc(get(path))}" ${attrs}></label>`;
+const pair = (path, label, area) => `<div class="two">${[0,1].map(i => `<label>${label} (${i ? "Urdu" : "English"})${area
+  ? `<textarea rows="3" data-path="${path}.${i}" ${i ? 'dir="rtl"' : ""}>${esc(get(path)[i])}</textarea>`
+  : `<input data-path="${path}.${i}" value="${esc(get(path)[i])}" ${i ? 'dir="rtl"' : ""}>`}</label>`).join("")}</div>`;
+const category = path => `<label>Category<select data-path="${path}">${Object.entries(window.CATS).map(([k,v]) => `<option value="${k}" ${get(path) === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>`;
+const preview = v => v ? `<img src="${esc(v.startsWith("img:") ? IMG[v.slice(4)] || "" : v)}" alt="">` : "";
+const photo = (path, label = "Tasveer") => `<div class="thumb">${preview(get(path))}<label>${label}<input type="file" accept="image/*" data-image="${path}"></label>${get(path) ? `<button type="button" class="del" data-clear="${path}">Tasveer hatayein</button>` : ""}</div>`;
+const controls = (list, i) => `<div class="row"><button type="button" data-up="${list}.${i}">↑ Upar</button><button type="button" data-down="${list}.${i}">↓ Neeche</button><button type="button" class="del" data-remove="${list}.${i}">Delete</button></div>`;
+const add = (list, label) => `<button type="button" class="main" data-add="${list}">+ ${label}</button>`;
+
+const NEW = {
+  design: () => ({title:["",""], category:"wedding", image:""}),
+  project: () => ({title:["",""], category:"wedding", text:["",""], images:[]}),
+  pack: () => ({name:["",""], price:0, day:false, items:[], text:["",""]}),
+  group: () => ({title:["",""], note:["",""], packs:[]}),
+  term: () => ["",""]
+};
+const kind = list => list === "designs" ? "design" : list === "projects" ? "project" : list === "terms" ? "term" : list === "groups" ? "group" : "pack";
+
+const VIEWS = {
+  designs: () => C.designs.map((d,i) => `<div class="box">${photo(`designs.${i}.image`)}${pair(`designs.${i}.title`,"Naam")}${category(`designs.${i}.category`)}${controls("designs",i)}</div>`).join("") + add("designs","Naya design"),
+  projects: () => C.projects.map((p,i) => `<div class="box">${pair(`projects.${i}.title`,"Project ka naam")}${category(`projects.${i}.category`)}${pair(`projects.${i}.text`,"Tafseel",true)}
+    <div class="thumbs">${p.images.map((v,j) => v ? `<div class="thumb">${preview(v)}<button type="button" class="del" data-remove="projects.${i}.images.${j}">Hatayein</button></div>` : "").join("")}</div>
+    <label>Tasveerein shamil karein (pehli tasveer cover hogi)<input type="file" accept="image/*" multiple data-images="projects.${i}.images"></label>${controls("projects",i)}</div>`).join("") + add("projects","Naya project"),
+  packages: () => C.groups.map((g,i) => `<div class="box"><h2>Group ${i+1}</h2>${pair(`groups.${i}.title`,"Group ka naam")}${pair(`groups.${i}.note`,"Extra charges ka note",true)}
+    ${g.packs.map((p,j) => { const x = `groups.${i}.packs.${j}`; return `<div class="box">${pair(x+".name","Package ka naam")}
+      ${input(x+".price","Price (Rs). 0 = price na dikhayein",'type="number" min="0" step="1"')}
+      <label class="row"><input type="checkbox" data-path="${x}.day" ${p.day ? "checked" : ""}> Per day</label>
+      <div class="two">${[0,1].map(l => `<label>Features (${l ? "Urdu" : "English"}), har line mein aik<textarea rows="7" data-lines="${x}.items" data-lang="${l}" ${l ? 'dir="rtl"' : ""}>${esc(p.items.map(it => it[l]).join("\n"))}</textarea></label>`).join("")}</div>
+      ${pair(x+".text","Mazeed tafseel",true)}${controls(`groups.${i}.packs`,j)}</div>`; }).join("")}
+    ${add(`groups.${i}.packs`,"Is group mein package")}${controls("groups",i)}</div>`).join("") + add("groups","Naya group"),
+  terms: () => C.terms.map((t,i) => `<div class="box">${pair(`terms.${i}`,`Shart ${i+1}`,true)}${controls("terms",i)}</div>`).join("") + add("terms","Nayi shart") + `<div class="box">${pair("agreeNote","Aakhri note",true)}</div>`,
+  settings: () => `<div class="box">${input("settings.whatsapp","WhatsApp number (92 se shuru, bina + ke)",'inputmode="numeric" dir="ltr"')}
+    ${input("settings.email","Request wali email",'type="email" dir="ltr"')}${photo("settings.heroImage","Pehli screen ki bari tasveer")}
+    ${pair("settings.tagline","Bara heading")}${pair("settings.intro","Taaruf",true)}${pair("settings.about","About",true)}</div>`,
+  security: () => `<form class="box" id="changePass"><h3>Password badlein</h3>
+      <label>Mojooda password<input name="old" type="password" required autocomplete="current-password"></label>
+      <label>Naya password<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><button class="main">Badlein</button></form>
+    ${auth.currentUser.phoneNumber ? `<div class="box"><h3>Recovery phone</h3><p dir="ltr">${esc(auth.currentUser.phoneNumber)} ✅</p></div>`
+    : `<form class="box" id="linkSend"><h3>Recovery phone jodein</h3><p>Password bhoolne par is number par SMS code aaye ga.</p>
+      <label>Phone<input name="phone" type="tel" required dir="ltr" value="+${esc(C.settings.whatsapp)}"></label><button class="main">SMS code bhejein</button></form>
+      <form class="box" id="linkVerify" hidden><label>SMS code<input name="code" inputmode="numeric" required></label><button class="main">Tasdeeq karein</button></form>`}`
+};
+
+function draw(){
+  $("tabs").innerHTML = Object.entries(TABS).map(([k,v]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${v}</button>`).join("");
+  $("editor").innerHTML = VIEWS[tab]();
+  if (tab !== "security") return;
+  onSubmit("changePass", async (f, form) => {
+    const u = auth.currentUser;
+    await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, f.old));
+    await A.updatePassword(u, f.password);
+    form.reset(); say("Password badal gaya.");
+  });
+  if (!$("linkSend")) return;
+  let link;
+  onSubmit("linkSend", async f => {
+    link = await A.linkWithPhoneNumber(auth.currentUser, f.phone.replace(/[\s-]/g, ""), verifier());
+    $("linkVerify").hidden = false; say("SMS code bhej diya gaya.");
+  });
+  onSubmit("linkVerify", async f => { await link.confirm(f.code); await auth.currentUser.reload(); draw(); say("Recovery phone jud gaya."); });
+}
+
+// tasveer chhoti kar ke JPEG banata hai taake database mein aa sake
+async function shrink(file){
+  const bmp = await createImageBitmap(file);
+  for (const [max, q] of [[1400,.8],[1200,.72],[1000,.65],[800,.6]]) {
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(bmp,0,0,c.width,c.height);
+    const data = c.toDataURL("image/jpeg", q);
+    if (data.length < 450000) return data;
+  }
+  throw new Error("Tasveer bohat bari hai");
+}
+
+$("editor").addEventListener("input", e => {
+  const t = e.target, d = t.dataset;
+  if (d.path) set(d.path, t.type === "checkbox" ? t.checked : t.type === "number" ? Math.max(0, Math.round(+t.value || 0)) : t.value);
+  if (d.lines) {
+    const boxes = [...$("editor").querySelectorAll(`[data-lines="${d.lines}"]`)].map(b => b.value.split("\n"));
+    const count = Math.max(boxes[0].length, boxes[1].length);
+    set(d.lines, Array.from({length:count}, (_,i) => [boxes[0][i] || "", boxes[1][i] || ""]));
+  }
+});
+$("editor").addEventListener("change", async e => {
+  const t = e.target, d = t.dataset;
+  if (!d.image && !d.images) return;
+  try {
+    say("Tasveer tayyar ho rahi hai...");
+    for (const file of t.files) {
+      const data = await shrink(file);
+      if (d.image) set(d.image, data);
+      else { set(d.images, [...get(d.images).filter(Boolean), data]); }
+    }
+    draw(); say("Tasveer lag gayi. Ab Save karein.");
+  } catch (err) { fail(err); }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.tab) { tab = d.tab; return draw(); }
+  if (d.add) { get(d.add).push(NEW[kind(d.add)]()); }
+  else if (d.clear) { set(d.clear, ""); }
+  else if (d.remove || d.up || d.down) {
+    const keys = (d.remove || d.up || d.down).split("."), i = +keys.pop(), list = get(keys.join("."));
+    if (d.remove) { if (!confirm("Pakka delete karein?")) return; list.splice(i,1); }
+    else { const j = d.up ? i-1 : i+1; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; }
+  } else return;
+  setDirty(true); draw();
+});
+
+$("save").onclick = async () => {
+  if (!/^\d{10,15}$/.test(C.settings.whatsapp)) return say("WhatsApp number sirf hindson mein likhein, misaal 923001234567");
+  $("save").disabled = true; $("state").textContent = "Save ho raha hai...";
+  $("editor").inert = true;                 // save ke dauran tabdeeli band
+  try {
+    const out = structuredClone(C);
+    for (const p of out.projects) p.images = p.images.filter(Boolean);
+    for (const g of out.groups) for (const p of g.packs) p.items = p.items.filter(it => it[0].trim() || it[1].trim());
+    // nayi tasveerein alag documents mein
+    const upload = async v => {
+      if (!v?.startsWith("data:")) return v;
+      const id = F.doc(F.collection(db, "images")).id;
+      await F.setDoc(F.doc(db, "images", id), {data:v});
+      IMG[id] = v;
+      return "img:" + id;
+    };
+    out.settings.heroImage = await upload(out.settings.heroImage);
+    for (const d of out.designs) d.image = await upload(d.image);
+    for (const p of out.projects) for (let i = 0; i < p.images.length; i++) p.images[i] = await upload(p.images[i]);
+    await F.setDoc(F.doc(db, "site", "content"), {json:JSON.stringify(out)});
+    const now = idsOf(out);
+    await Promise.allSettled([...savedIds].filter(id => !now.has(id)).map(id => F.deleteDoc(F.doc(db, "images", id))));
+    savedIds = now; C = out;
+    setDirty(false); draw(); say("Save ho gaya. Website refresh kar ke dekhein.");
+  } catch (e) { setDirty(true); fail(e); }
+  $("editor").inert = false;
+};
+</script>
+</body>
+</html>

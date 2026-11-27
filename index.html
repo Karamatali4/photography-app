@@ -164,8 +164,8 @@ dialog[open]{animation:pop .3s ease}
   <div class="wrap hero">
     <div>
       <img class="herologo logo-img" id="heroLogo" alt="Laraib Khan Photography">
-      <h1 data-t="tagline"></h1>
-      <p data-t="intro"></p>
+      <h1 data-c="tagline"></h1>
+      <p data-c="intro"></p>
       <div class="actions">
         <a href="#request" class="btn" data-t="cta"></a>
         <a href="#packages" class="btn ghost" data-t="seePacks"></a>
@@ -193,11 +193,11 @@ dialog[open]{animation:pop .3s ease}
   <section id="terms"><div class="wrap">
     <h2 data-t="terms"></h2>
     <ul class="terms" id="termList"></ul>
-    <p class="agree" data-t="agreeNote"></p>
+    <p class="agree" id="agree"></p>
   </div></section>
 
   <section id="about"><div class="wrap">
-    <h2 data-t="about"></h2><p class="sub" data-t="aboutText"></p>
+    <h2 data-t="about"></h2><p class="sub" data-c="about"></p>
   </div></section>
 
   <section id="request"><div class="wrap two">
@@ -223,116 +223,33 @@ dialog[open]{animation:pop .3s ease}
   </div></section>
 </main>
 
-<footer><div class="wrap">© <span id="year"></span> Laraib Khan Photography · <a href="tel:+923125666964" dir="ltr">+92 312 5666964</a></div></footer>
+<footer><div class="wrap">© <span id="year"></span> Laraib Khan Photography · <a id="footTel" dir="ltr"></a></div></footer>
 
 <dialog id="modal"><div id="modalBody"></div></dialog>
 
+<script src="content.js"></script>
+<script src="firebase-config.js"></script>
 <script>
-/* ============ SIRF YE HISSA BADLEIN ============ */
-const CONFIG = {
-  name: "Laraib Khan Photography",
-  whatsapp: "923125666964",
-  email: "your-email@example.com",   // Laraib Khan ki email yahan likhein
-  heroImage: ""                      // misaal: "images/hero.jpg"
-};
-
-// image: "" ho to placeholder dikhta hai. Apni photo: image: "images/shadi1.jpg"
-const DESIGNS = [
-  {title:["Bridal Portrait","دلہن کا پورٹریٹ"], category:"wedding", image:""},
-  {title:["Couple Shoot","کپل شوٹ"],            category:"wedding", image:""},
-  {title:["Birthday Moments","سالگرہ کے لمحات"], category:"birthday", image:""},
-  {title:["Cake Cutting","کیک کٹنگ"],           category:"birthday", image:""},
-  {title:["Bridal Shower","برائیڈل شاور"],      category:"shower", image:""},
-  {title:["Family Portrait","فیملی پورٹریٹ"],   category:"small", image:""}
-];
-const PROJECTS = [
-  {title:["Wedding Story","شادی کی کہانی"], category:"wedding", text:["Wedding day coverage.","شادی کے دن کی کوریج۔"], images:["","",""]},
-  {title:["Birthday Party","سالگرہ کی تقریب"], category:"birthday", text:["Birthday event coverage.","سالگرہ کی تقریب کی کوریج۔"], images:["","",""]},
-  {title:["Bridal Shower","برائیڈل شاور"], category:"shower", text:["Bridal shower coverage.","برائیڈل شاور کی کوریج۔"], images:["","",""]}
-];
-
-// har jagah: [English, اردو]
-const CATS = {wedding:["Wedding","شادی"], birthday:["Birthday","سالگرہ"], shower:["Bridal Shower","برائیڈل شاور"], small:["Small Event","چھوٹی تقریب"], other:["Other","دیگر"]};
-
-const F = {
-  p1:["1 photographer","1 فوٹوگرافر"], p2:["2 photographers, signature shoot","2 فوٹوگرافر، سگنیچر شوٹ"], p3:["3 photographers, signature shoot","3 فوٹوگرافر، سگنیچر شوٹ"],
-  v1:["1 videographer","1 ویڈیوگرافر"], v2:["2 videographers","2 ویڈیوگرافر"], v3:["3 videographers","3 ویڈیوگرافر"],
-  h2:["2 hours coverage","2 گھنٹے کوریج"], h4:["4 hours event coverage","4 گھنٹے ایونٹ کوریج"],
-  full:["Full event coverage","مکمل ایونٹ کوریج"], io:["Indoor / outdoor shoot","اِن ڈور / آؤٹ ڈور شوٹ"],
-  port:["Family portraits","فیملی پورٹریٹ"], fam:["Family photos","فیملی فوٹوز"],
-  e50:["50 pictures edited","50 تصاویر کی ایڈیٹنگ"],
-  a50:["1 digital album of 50 pictures with box","50 تصاویر کا 1 ڈیجیٹل البم، باکس کے ساتھ"],
-  a80b:["1 digital album of 80 pictures with box","80 تصاویر کا 1 ڈیجیٹل البم، باکس کے ساتھ"],
-  a80:["1 album of 80 pictures","80 تصاویر کا 1 البم"],
-  a80x:["1 album of 80 pictures with beautiful box","80 تصاویر کا 1 البم، خوبصورت باکس کے ساتھ"],
-  a80d:["1 digital album of 80 pictures","80 تصاویر کا 1 ڈیجیٹل البم"],
-  soft:["All soft copy photos provided","تمام تصاویر کی سافٹ کاپی"],
-  hl:["1 highlight video (2 to 3 minutes)","1 ہائی لائٹ ویڈیو (2 سے 3 منٹ)"], fv:["1 full event video","1 مکمل ایونٹ ویڈیو"],
-  int:["Family interviews","فیملی انٹرویوز"], couple:["1 couple shoot title","1 کپل شوٹ ٹائٹل"]
-};
-
-const GROUPS = [
-  {title:["Birthday, Bridal Shower & Small Events","سالگرہ، برائیڈل شاور اور چھوٹی تقریبات"],
-   note:["Add videography: Rs 10,000","ویڈیوگرافی شامل کریں: 10,000 روپے"],
-   packs:[
-    {name:["Event Package 1","ایونٹ پیکج 1"], price:10000, items:["p1","h2","full","e50","soft"]},
-    {name:["Event Package 2","ایونٹ پیکج 2"], price:15000, items:["p1","h2","full","a50","soft"]}]},
-  {title:["Wedding Photography","ویڈنگ فوٹوگرافی"],
-   note:["Add videography: Rs 20,000 · Sehrabandi: Rs 5,000 extra · Welcome home: Rs 5,000 extra","ویڈیوگرافی: 20,000 روپے · سہرا بندی: 5,000 روپے اضافی · ویلکم ہوم: 5,000 روپے اضافی"],
-   packs:[
-    {name:["Wedding Package 1","ویڈنگ پیکج 1"], price:15000, day:true, items:["p1","io","port","fam","e50","soft"]},
-    {name:["Wedding Package 2","ویڈنگ پیکج 2"], price:25000, day:true, items:["p1","io","port","fam","a80b","soft"]}]},
-  {title:["Photo + Video Packages","فوٹو اور ویڈیو پیکجز"],
-   note:["Drone coverage: Rs 10,000 extra · Sehrabandi: Rs 5,000 extra · Welcome home: Rs 5,000 extra","ڈرون کوریج: 10,000 روپے اضافی · سہرا بندی: 5,000 روپے اضافی · ویلکم ہوم: 5,000 روپے اضافی"],
-   packs:[
-    {name:["Basic Package","بیسک پیکج"], price:45000, day:true, items:["p1","v1","io","port","fam","h4","a80","soft","hl","fv"]},
-    {name:["Premium Package","پریمیم پیکج"], price:75000, day:true, items:["p2","v2","io","port","fam","h4","a80x","soft","hl","fv"]},
-    {name:["Gold Package","گولڈ پیکج"], price:120000, day:true, items:["p3","v3","io","port","fam","int","h4","a80d","soft","couple","hl","fv"]}]},
-  {title:["Customize Package","اپنی مرضی کا پیکج"], note:["",""],
-   packs:[{name:["Custom Package","کسٹم پیکج"], price:0, items:[], text:["Tell us your budget and we will make a package according to your requirements.","ہمیں اپنا بجٹ بتائیں، ہم آپ کی ضرورت کے مطابق پیکج بنا دیں گے۔"]}]}
-];
-
-const TERMS = [
-  ["50% advance is required to book your slot. The remaining 50% is paid on the event day.","بکنگ کے لیے 50 فیصد ایڈوانس ضروری ہے۔ باقی 50 فیصد تقریب کے دن ادا کرنا ہوگا۔"],
-  ["Events outside Rawalpindi and Islamabad are charged extra according to distance.","راولپنڈی اور اسلام آباد سے باہر کی تقریبات پر فاصلے کے حساب سے اضافی چارجز ہوں گے۔"],
-  ["Accommodation and food will be provided by the client.","رہائش اور کھانا کلائنٹ فراہم کرے گا۔"],
-  ["In case of cancellation, the advance payment is not refundable.","بکنگ منسوخ ہونے کی صورت میں ایڈوانس واپس نہیں ہوگا۔"],
-  ["Movie and albums are delivered within a maximum of 8 to 10 weeks, starting from the client's submission of the final event photo selection.","مووی اور البم زیادہ سے زیادہ 8 سے 10 ہفتوں میں ملیں گے، یہ مدت کلائنٹ کی طرف سے فائنل تصاویر کا انتخاب جمع کرانے سے شروع ہوگی۔"],
-  ["Management takes full responsibility to secure and care for customer data. If our electronic devices (e.g. computer or hard drive) get corrupted, management will not be responsible for this; the 50% payment will be refunded.","انتظامیہ کلائنٹ کے ڈیٹا کی حفاظت کی پوری ذمہ داری لیتی ہے۔ اگر ہمارے الیکٹرانک آلات (مثلاً کمپیوٹر یا ہارڈ ڈرائیو) خراب ہو جائیں تو انتظامیہ اس کی ذمہ دار نہیں ہوگی؛ 50 فیصد ادائیگی واپس کر دی جائے گی۔"],
-  ["Picture data will not be provided without clearance of payment.","ادائیگی مکمل کیے بغیر تصاویر کا ڈیٹا نہیں دیا جائے گا۔"],
-  ["All raw pictures will be provided. Raw videos will not be provided. If they are required for any legal process, the client must inform us before the event (charges apply).","تمام را (raw) تصاویر دی جائیں گی۔ را ویڈیوز نہیں دی جائیں گی۔ اگر کسی قانونی کارروائی کے لیے درکار ہوں تو تقریب سے پہلے بتانا لازمی ہے (چارجز لاگو ہوں گے)۔"]
-];
-
-const T = {
-  about:["About","ہمارے بارے میں"], aboutText:["Laraib Khan Photography covers weddings, birthdays, bridal showers and small events with photography and videography.","لاریب خان فوٹوگرافی شادی، سالگرہ، برائیڈل شاور اور چھوٹی تقریبات کی فوٹوگرافی اور ویڈیوگرافی کرتی ہے۔"],
-  designs:["Designs","ڈیزائنز"], projects:["Projects","پراجیکٹس"], packages:["Packages","پیکجز"], terms:["Terms & Conditions","شرائط و ضوابط"], request:["Request","درخواست"],
-  tagline:["Moments that stay forever","لمحے جو ہمیشہ یاد رہیں"],
-  intro:["Wedding, birthday, bridal shower and event photography by Laraib Khan.","لاریب خان کی ویڈنگ، سالگرہ، برائیڈل شاور اور ایونٹ فوٹوگرافی۔"],
-  cta:["Book a shoot","بکنگ کی درخواست"], seePacks:["See packages","پیکجز دیکھیں"],
-  designsSub:["Tap any picture to view it larger.","تصویر بڑی دیکھنے کے لیے اس پر کلک کریں۔"], projectsSub:["Our shoots.","ہمارے شوٹس۔"],
-  packsSub:["All prices are in Pakistani Rupees.","تمام قیمتیں پاکستانی روپوں میں ہیں۔"],
-  agreeNote:["All terms and conditions apply once the client has sent the 50% payment. Sending it means the client agrees to all of them.","کلائنٹ کی طرف سے 50 فیصد ادائیگی بھیجتے ہی تمام شرائط لاگو ہو جائیں گی، اور اس کا مطلب ہوگا کہ کلائنٹ ان سب سے متفق ہے۔"],
-  formTitle:["Photography Request","فوٹوگرافی کی درخواست"],
-  fName:["Name *","نام *"], fPhone:["Phone / WhatsApp *","فون / واٹس ایپ *"], fEmail:["Email *","ای میل *"], fType:["Event type *","تقریب کی قسم *"], fPack:["Package","پیکج"], fDate:["Date","تاریخ"], fPlace:["City / Venue","شہر / مقام"], fDetails:["Details *","تفصیل *"],
-  accept:["I have read the Terms & Conditions *","میں نے شرائط و ضوابط پڑھ لی ہیں *"], send:["Send request","درخواست بھیجیں"],
-  choose:["Choose","منتخب کریں"], all:["All","سب"], view:["View project","پراجیکٹ دیکھیں"], like:["Request a shoot like this","ایسا شوٹ بک کریں"], close:["Close","بند کریں"],
-  pick:["Select package","یہ پیکج منتخب کریں"], perDay:["per day","فی دن"], call:["Phone / WhatsApp","فون / واٹس ایپ"],
-  subBoth:["Your request goes by email, and WhatsApp opens. Press Send there.","درخواست ای میل پر جائے گی اور واٹس ایپ کھلے گا۔ وہاں Send دبائیں۔"],
-  subWa:["WhatsApp opens with your request. Press Send there.","آپ کی درخواست کے ساتھ واٹس ایپ کھلے گا۔ وہاں Send دبائیں۔"],
-  waNote:["Press Send in WhatsApp.","واٹس ایپ میں Send دبائیں۔"], waLink:["Didn't open? Click here.","نہیں کھلا؟ یہاں کلک کریں۔"],
-  sending:["Sending email...","ای میل بھیجی جا رہی ہے..."], sent:["✅ Email request sent.","✅ ای میل بھیج دی گئی۔"], failed:["⚠️ Email could not be sent.","⚠️ ای میل نہیں جا سکی۔"], mailLink:["Send from your email app","اپنی ای میل ایپ سے بھیجیں"],
-  like2:["I would like a shoot like","مجھے ایسا شوٹ چاہیے:"]
-};
-/* =============================================== */
+const CONFIG = {name:"Laraib Khan Photography"};
+const CATS = window.CATS;
+const T = {"about":["About","ہمارے بارے میں"],"designs":["Designs","ڈیزائنز"],"projects":["Projects","پراجیکٹس"],"packages":["Packages","پیکجز"],"terms":["Terms & Conditions","شرائط و ضوابط"],"request":["Request","درخواست"],"cta":["Book a shoot","بکنگ کی درخواست"],"seePacks":["See packages","پیکجز دیکھیں"],"designsSub":["Tap any picture to view it larger.","تصویر بڑی دیکھنے کے لیے اس پر کلک کریں۔"],"projectsSub":["Our shoots.","ہمارے شوٹس۔"],"packsSub":["All prices are in Pakistani Rupees.","تمام قیمتیں پاکستانی روپوں میں ہیں۔"],"formTitle":["Photography Request","فوٹوگرافی کی درخواست"],"fName":["Name *","نام *"],"fPhone":["Phone / WhatsApp *","فون / واٹس ایپ *"],"fEmail":["Email *","ای میل *"],"fType":["Event type *","تقریب کی قسم *"],"fPack":["Package","پیکج"],"fDate":["Date","تاریخ"],"fPlace":["City / Venue","شہر / مقام"],"fDetails":["Details *","تفصیل *"],"accept":["I have read the Terms & Conditions *","میں نے شرائط و ضوابط پڑھ لی ہیں *"],"send":["Send request","درخواست بھیجیں"],"choose":["Choose","منتخب کریں"],"all":["All","سب"],"view":["View project","پراجیکٹ دیکھیں"],"like":["Request a shoot like this","ایسا شوٹ بک کریں"],"close":["Close","بند کریں"],"pick":["Select package","یہ پیکج منتخب کریں"],"perDay":["per day","فی دن"],"call":["Phone / WhatsApp","فون / واٹس ایپ"],"subBoth":["Your request goes by email, and WhatsApp opens. Press Send there.","درخواست ای میل پر جائے گی اور واٹس ایپ کھلے گا۔ وہاں Send دبائیں۔"],"subWa":["WhatsApp opens with your request. Press Send there.","آپ کی درخواست کے ساتھ واٹس ایپ کھلے گا۔ وہاں Send دبائیں۔"],"waNote":["Press Send in WhatsApp.","واٹس ایپ میں Send دبائیں۔"],"waLink":["Didn't open? Click here.","نہیں کھلا؟ یہاں کلک کریں۔"],"sending":["Sending email...","ای میل بھیجی جا رہی ہے..."],"sent":["✅ Email request sent.","✅ ای میل بھیج دی گئی۔"],"failed":["⚠️ Email could not be sent.","⚠️ ای میل نہیں جا سکی۔"],"mailLink":["Send from your email app","اپنی ای میل ایپ سے بھیجیں"],"like2":["I would like a shoot like","مجھے ایسا شوٹ چاہیے:"]};
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let L = 0;                       // 0 = English, 1 = Urdu
 try { L = localStorage.getItem("lang") === "ur" ? 1 : 0; } catch (e) {}
 const tr = k => T[k][L];
+const pick = v => (v && (v[L] || v[0])) || "";          // Urdu khali ho to English
+const catName = k => pick(CATS[k] || CATS.other);
+let C = window.DEFAULTS;
+const IMG = {};                                         // database ki tasveerein
+const src = v => !v ? "" : v.startsWith("img:") ? IMG[v.slice(4)] || "" : v;
+const phone = n => n.replace(/^(92)(\d{3})(\d{7})$/, "+$1 $2 $3").replace(/^(\d+)$/, "+$1");
+let waReady, mailReady, packs = [];
 
-function pic(src, i, alt){
-  if (src) return `<img class="pic" src="${esc(src)}" alt="${esc(alt)}" loading="lazy">`;
+function pic(v, i, alt){
+  const u = src(v);
+  if (u) return `<img class="pic" src="${esc(u)}" alt="${esc(alt)}" loading="lazy">`;
   const c = ["#99B4AA","#CF7D65","#ABA66F","#E1B8A2","#6B6D43"][i % 5];
   return `<svg class="pic" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(alt)} (placeholder)">
     <rect width="400" height="500" fill="${c}"/>
@@ -342,23 +259,21 @@ function pic(src, i, alt){
 }
 
 document.querySelectorAll(".logo-img")[1].src = document.querySelector(".logo-img").src;
-$("heroShot").innerHTML = pic(CONFIG.heroImage, 7, CONFIG.name);
 $("year").textContent = new Date().getFullYear();
-const waReady = /^\d{10,15}$/.test(CONFIG.whatsapp);
-const mailReady = !CONFIG.email.endsWith("@example.com");
 const now = new Date();
 $("date").min = new Date(now - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
 
 const money = n => "Rs " + n.toLocaleString("en-PK");
-const packs = GROUPS.flatMap(g => g.packs);
 const priceText = (p, l) => p.price ? money(p.price) + (p.day ? " " + T.perDay[l] : "") : "";
 let filter = "all";
 
 function showGallery(){
-  $("gallery").innerHTML = DESIGNS.map((d,i) => filter !== "all" && d.category !== filter ? "" :
-    `<button class="tile" data-design="${i}">${pic(d.image,i,d.title[L])}<span class="cap">${esc(d.title[L])}</span></button>`).join("");
-  $("filters").innerHTML = ["all", ...new Set(DESIGNS.map(d => d.category))].map(c =>
-    `<button type="button" data-filter="${c}" aria-pressed="${c===filter}">${c === "all" ? tr("all") : CATS[c][L]}</button>`).join("");
+  const cats = [...new Set(C.designs.map(d => d.category))];
+  if (!cats.includes(filter)) filter = "all";
+  $("gallery").innerHTML = C.designs.map((d,i) => filter !== "all" && d.category !== filter ? "" :
+    `<button class="tile" data-design="${i}">${pic(d.image,i,pick(d.title))}<span class="cap">${esc(pick(d.title))}</span></button>`).join("");
+  $("filters").innerHTML = ["all", ...cats].map(c =>
+    `<button type="button" data-filter="${esc(c)}" aria-pressed="${c===filter}">${esc(c === "all" ? tr("all") : catName(c))}</button>`).join("");
 }
 
 function fill(id, options){
@@ -368,30 +283,67 @@ function fill(id, options){
 }
 
 function render(){
+  const S = C.settings;
+  waReady = /^\d{10,15}$/.test(S.whatsapp);
+  mailReady = /^[^\s@\/?#]+@[^\s@\/?#]+\.[^\s@\/?#]+$/.test(S.email);
+  packs = C.groups.flatMap(g => g.packs);
   document.documentElement.lang = L ? "ur" : "en";
   document.documentElement.dir = L ? "rtl" : "ltr";
   $("lang").textContent = L ? "English" : "اردو";
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = tr(e.dataset.t));
+  document.querySelectorAll("[data-c]").forEach(e => e.textContent = pick(S[e.dataset.c]));
+  $("heroShot").innerHTML = pic(S.heroImage, 7, CONFIG.name);
   showGallery();
-  $("projectList").innerHTML = PROJECTS.map((p,i) => `
-    <article class="card"><div class="thumb">${pic(p.images[0], i+3, p.title[L])}</div>
-    <div class="body"><span class="meta">${CATS[p.category][L]}</span><h3>${esc(p.title[L])}</h3><p>${esc(p.text[L])}</p>
+  $("projectList").innerHTML = C.projects.map((p,i) => `
+    <article class="card"><div class="thumb">${pic(p.images[0], i+3, pick(p.title))}</div>
+    <div class="body"><span class="meta">${esc(catName(p.category))}</span><h3>${esc(pick(p.title))}</h3><p>${esc(pick(p.text))}</p>
     <button class="btn ghost" data-project="${i}">${tr("view")}</button></div></article>`).join("");
   let n = 0;
-  $("packList").innerHTML = GROUPS.map(g => `<h3 class="group">${g.title[L]}</h3><div class="packs">${g.packs.map(p => `
-    <article class="pack"><h3>${p.name[L]}</h3>
+  $("packList").innerHTML = C.groups.map(g => `<h3 class="group">${esc(pick(g.title))}</h3><div class="packs">${g.packs.map(p => `
+    <article class="pack"><h3>${esc(pick(p.name))}</h3>
     ${p.price ? `<div class="price">${money(p.price)}${p.day ? ` <small>${tr("perDay")}</small>` : ""}</div>` : ""}
-    ${p.text ? `<p>${p.text[L]}</p>` : `<ul>${p.items.map(k => `<li>${F[k][L]}</li>`).join("")}</ul>`}
+    ${pick(p.text) ? `<p>${esc(pick(p.text))}</p>` : ""}
+    <ul>${p.items.map(pick).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
     <button class="btn ghost" data-pack="${n++}">${tr("pick")}</button></article>`).join("")}</div>
-    ${g.note[L] ? `<p class="note">${g.note[L]}</p>` : ""}`).join("");
-  $("termList").innerHTML = TERMS.map(t => `<li>${t[L]}</li>`).join("");
-  fill("type", Object.keys(CATS).map(k => [k, CATS[k][L]]));
-  fill("pack", packs.map((p,i) => [i, p.name[L] + (p.price ? " – " + priceText(p,L) : "")]));
+    ${pick(g.note) ? `<p class="note">${esc(pick(g.note))}</p>` : ""}`).join("");
+  $("termList").innerHTML = C.terms.map(t => `<li>${esc(pick(t))}</li>`).join("");
+  $("agree").textContent = pick(C.agreeNote);
+  fill("type", Object.keys(CATS).map(k => [k, catName(k)]));
+  fill("pack", packs.map((p,i) => [i, pick(p.name) + (p.price ? " – " + priceText(p,L) : "")]));
   $("formSub").textContent = tr(mailReady ? "subBoth" : "subWa");
-  $("contact").innerHTML = `${tr("call")}: <a href="tel:+${CONFIG.whatsapp}" dir="ltr">+92 312 5666964</a>` + (mailReady ? "<br>" + esc(CONFIG.email) : "");
+  const tel = `<a href="tel:+${esc(S.whatsapp)}" dir="ltr">${esc(phone(S.whatsapp))}</a>`;
+  $("contact").innerHTML = `${tr("call")}: ${tel}` + (mailReady ? "<br>" + esc(S.email) : "");
+  $("footTel").textContent = phone(S.whatsapp);
+  $("footTel").href = "tel:+" + S.whatsapp;
   $("status").classList.remove("show");
 }
+
+// pichli dafa ka content foran dikhayein, phir database se taza content layein
+try { C = JSON.parse(localStorage.getItem("content")) || C; } catch (e) {}
 render();
+
+async function loadContent(){
+  const cfg = window.FIREBASE_CONFIG;
+  if (!cfg || cfg.apiKey.startsWith("PASTE")) return;
+  const base = "https://www.gstatic.com/firebasejs/" + window.FIREBASE_VERSION;
+  const { initializeApp } = await import(base + "/firebase-app.js");
+  const fs = await import(base + "/firebase-firestore.js");
+  const db = fs.initializeFirestore(initializeApp(cfg), {localCache: fs.persistentLocalCache()});
+  const snap = await fs.getDoc(fs.doc(db, "site", "content"));
+  if (!snap.exists()) return;
+  C = JSON.parse(snap.data().json);
+  try { localStorage.setItem("content", snap.data().json); } catch (e) {}
+  render();
+  const ids = [C.settings.heroImage, ...C.designs.map(d => d.image), ...C.projects.flatMap(p => p.images)]
+    .filter(v => v && v.startsWith("img:")).map(v => v.slice(4));
+  await Promise.allSettled([...new Set(ids)].map(async id => {
+    const ref = fs.doc(db, "images", id);               // tasveer badalti nahi, is liye pehle cache
+    const d = await fs.getDocFromCache(ref).catch(() => fs.getDoc(ref));
+    if (d.exists()) IMG[id] = d.data().data;
+  }));
+  render();
+}
+loadContent().catch(err => console.warn("Content load nahi hua:", err));
 
 // scroll par sections ahista se nazar aate hain
 if ("IntersectionObserver" in window) {
@@ -404,7 +356,7 @@ if ("IntersectionObserver" in window) {
 
 function openModal(html, title, category){
   $("modalBody").innerHTML = html + `<div class="row">
-    <button class="btn" data-want="${esc(title)}" data-cat="${category}">${tr("like")}</button>
+    <button class="btn" data-want="${esc(title)}" data-cat="${esc(category)}">${tr("like")}</button>
     <button class="btn ghost" data-close>${tr("close")}</button></div>`;
   $("modal").showModal();
 }
@@ -423,11 +375,11 @@ document.addEventListener("click", e => {
   }
   else if (d.filter) { filter = d.filter; showGallery(); }
   else if (d.design) {
-    const x = DESIGNS[d.design];
-    openModal(`<div class="big">${pic(x.image, +d.design, x.title[L])}</div><h3>${x.title[L]}</h3><p class="meta">${CATS[x.category][L]}</p>`, x.title[L], x.category);
+    const x = C.designs[d.design], name = pick(x.title);
+    openModal(`<div class="big">${pic(x.image, +d.design, name)}</div><h3>${esc(name)}</h3><p class="meta">${esc(catName(x.category))}</p>`, name, x.category);
   } else if (d.project) {
-    const p = PROJECTS[d.project];
-    openModal(`<h3>${p.title[L]}</h3><p class="meta">${p.text[L]}</p><div class="grid">${p.images.map((src,i) => `<div>${pic(src, +d.project+3+i, p.title[L])}</div>`).join("")}</div>`, p.title[L], p.category);
+    const p = C.projects[d.project], name = pick(p.title);
+    openModal(`<h3>${esc(name)}</h3><p class="meta">${esc(pick(p.text))}</p><div class="grid">${p.images.map((v,i) => `<div>${pic(v, +d.project+3+i, name)}</div>`).join("")}</div>`, name, p.category);
   } else if (d.pack) {
     $("pack").value = d.pack;
     $("request").scrollIntoView();
@@ -450,7 +402,7 @@ $("form").addEventListener("submit", async e => {
   const p = packs[f.pack];
   const data = {Name:f.name, Phone:f.phone, Email:f.email, Event:CATS[f.type][0], Package:f.pack ? `${p.name[0]} ${priceText(p,0)}`.trim() : "-", Date:f.date || "-", Venue:f.location || "-", Details:f.details};
   const text = "New Photography Request\n\n" + Object.entries(data).map(([k,v]) => `${k}: ${v}`).join("\n");
-  const waUrl = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
+  const waUrl = `https://wa.me/${C.settings.whatsapp}?text=${encodeURIComponent(text)}`;
 
   // WhatsApp foran kholna zaroori hai, warna browser popup block karta hai
   if (waReady) window.open(waUrl, "_blank", "noopener");
@@ -461,7 +413,7 @@ $("form").addEventListener("submit", async e => {
   $("send").disabled = true;
   say(tr("sending") + waNote);
   try {
-    const res = await fetch("https://formsubmit.co/ajax/" + CONFIG.email, {
+    const res = await fetch("https://formsubmit.co/ajax/" + C.settings.email, {
       method: "POST",
       keepalive: true,
       headers: {"Content-Type":"application/json", Accept:"application/json"},
@@ -472,7 +424,7 @@ $("form").addEventListener("submit", async e => {
     say(tr("sent") + waNote);
     e.target.reset();
   } catch (err) {
-    const mail = `mailto:${CONFIG.email}?subject=${encodeURIComponent("Photography Request")}&body=${encodeURIComponent(text)}`;
+    const mail = `mailto:${C.settings.email}?subject=${encodeURIComponent("Photography Request")}&body=${encodeURIComponent(text)}`;
     say(`${tr("failed")} <a href="${esc(mail)}">${tr("mailLink")}</a>` + waNote);
   } finally {
     $("send").disabled = false;
